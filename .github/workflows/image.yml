@@ -1,0 +1,45 @@
+name: Build FrankenFox-Pi candidate image
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'dashboard/**'
+      - 'overlay/**'
+      - 'tools/build-image.sh'
+      - '.github/workflows/image.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+          cache: false
+      - name: Test and cross-compile ARMv6
+        env:
+          GO111MODULE: 'off'
+        run: |
+          go test ./dashboard
+          mkdir -p build
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=6 go build -trimpath -o build/frankenfox-dashboard ./dashboard
+          file build/frankenfox-dashboard
+      - name: Fetch verified clean upstream image
+        run: |
+          base=Pi-Star_OS-2026.12.12.1.img.xz
+          url=https://github.com/MW0MWZ/Pi-Star_OS/releases/download/2026.12.12.1
+          curl --fail --location --retry 3 "$url/$base" -o "$base"
+          curl --fail --location --retry 3 "$url/$base.sha256" -o "$base.sha256"
+          expected=$(awk 'NR==1{print $1}' "$base.sha256")
+          [[ "$expected" =~ ^[a-fA-F0-9]{64}$ ]]
+          printf '%s  %s\n' "$expected" "$base" | sha256sum -c -
+          bash tools/build-image.sh "$base"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FrankenFox-Pi-v0.1-ARMv6-candidate
+          path: |
+            build/frankenfox-dashboard
+            build/SHA256SUMS.txt
+          if-no-files-found: error
