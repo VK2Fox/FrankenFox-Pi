@@ -1,0 +1,54 @@
+name: Publish verified RC1 SD image
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/publish-image.yml'
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Retrieve previously built image
+        uses: actions/download-artifact@v4
+        with:
+          name: FrankenFox-Pi-v1.0-rc1-test
+          run-id: 49979506910
+          github-token: ${{ github.token }}
+          path: dist
+      - name: Verify checksum and boot partition table
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          image=FrankenFox-Pi-v1.0-rc1.img.xz
+          sha256sum -c SHA256SUMS.txt
+          xz -t "$image"
+          xz -dk "$image"
+          python3 - <<'PY'
+          import struct
+          from pathlib import Path
+          p = Path("FrankenFox-Pi-v1.0-rc1.img")
+          with p.open("rb") as f:
+              mbr = f.read(512)
+          assert len(mbr) == 512 and mbr[510:512] == b"\x55\xaa", "Invalid MBR signature"
+          partitions = []
+          for i in range(4):
+              status, _, kind, _, start, sectors = struct.unpack_from("<B3sB3sII", mbr, 446+16*i)
+              if kind and sectors:
+                  assert start > 0 and (start+sectors)*512 <= p.stat().st_size, "Partition out of bounds"
+                  partitions.append((kind,start,sectors))
+          assert len(partitions) >= 2, "Missing boot/root partitions"
+          print("Valid MBR signature and partition bounds:", partitions)
+          PY
+          fdisk -l FrankenFox-Pi-v1.0-rc1.img
+          sha256sum "$image" > "$image.sha256"
+      - name: Attach image and checksum to existing prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: VK2Fox/FrankenFox-Pi
+        run: |
+          gh release upload v1.0-rc1 dist/FrankenFox-Pi-v1.0-rc1.img.xz dist/FrankenFox-Pi-v1.0-rc1.img.xz.sha256
+          gh release view v1.0-rc1 --json assets
+          gh release edit v1.0-rc1 --notes "Experimental independent ARMv6 application and bootable RasPINE-based test image. No MCP dependency. Loopback-only authenticated status; RF and configuration controls are not implemented. Image checksum and MBR partition bounds verified in CI; physical boot and RF tests outstanding. Use a spare SD card. Upstream project: https://github.com/MW0MWZ/RasPINE ; radio package build sources: https://github.com/MW0MWZ/MMDVM_APK ; original license notices retained. Exact image build revision and installed package manifest are available in Actions run 49979506910."
