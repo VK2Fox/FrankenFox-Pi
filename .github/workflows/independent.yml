@@ -1,0 +1,38 @@
+name: Independent FrankenFox-Pi foundation
+on:
+  push:
+    paths:
+      - 'independent/**'
+      - '.github/workflows/independent.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.x'
+          cache: false
+      - name: Test authentication and status
+        env:
+          GO111MODULE: 'off'
+        run: go test ./independent
+      - name: Build ARMv6, ARMv7 and ARM64
+        env:
+          GO111MODULE: 'off'
+          CGO_ENABLED: '0'
+          GOOS: linux
+        run: |
+          mkdir -p dist
+          GOARCH=arm GOARM=6 go build -trimpath -o dist/frankenfox-armv6 ./independent
+          GOARCH=arm GOARM=7 go build -trimpath -o dist/frankenfox-armv7 ./independent
+          GOARCH=arm64 go build -trimpath -o dist/frankenfox-arm64 ./independent
+          file dist/frankenfox-*
+          (cd dist && sha256sum frankenfox-* > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FrankenFox-Pi-independent-foundation
+          path: dist/

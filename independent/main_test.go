@@ -1,0 +1,3 @@
+package main
+import("net/http/httptest";"testing";"strings")
+func TestAuth(t *testing.T){for _,v:=range []struct{path,method,secret string;auth bool;code int}{{"/","GET","",false,503},{"/","GET","test",false,401},{"/","GET","test",true,200},{"/api/status","GET","test",true,200},{"/api/status","POST","test",true,405},{"/unknown","GET","test",true,404}}{r:=httptest.NewRequest(v.method,v.path,nil);if v.auth{r.SetBasicAuth("admin",v.secret)};w:=httptest.NewRecorder();routes(v.secret).ServeHTTP(w,r);if w.Code!=v.code{t.Fatalf("%s: %d want %d",v.path,w.Code,v.code)};if v.path=="/api/status"&&v.code==200&&!strings.Contains(w.Body.String(),"\"radio_configured\":false"){t.Fatal("incorrect RF state")}}}

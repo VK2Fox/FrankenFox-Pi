@@ -1,12 +1,6 @@
 name: Build FrankenFox-Pi candidate image
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'dashboard/**'
-      - 'overlay/**'
-      - 'tools/build-image.sh'
-      - '.github/workflows/image.yml'
 permissions:
   contents: read
 jobs:

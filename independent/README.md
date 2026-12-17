@@ -1,0 +1,5 @@
+# Independent architecture
+
+The earlier companion dashboard remains a historical prototype. The new control engine does not call MCP, read its credentials, or require its executable. The first milestone is authenticated local-only status and ARMv6 compilation. It intentionally exposes no write, modem or service-control endpoint. A locally provisioned random token (at least 24 characters) is required at /etc/frankenfox/admin-token; keep it readable only by the service account. The server binds loopback until TLS and first-boot provisioning are implemented. Use a secure tunnel on a development machine to test.
+
+Next milestones: build clean Alpine armhf filesystem with Raspberry Pi kernel/firmware, install individually licensed radio packages (not pi-star), implement first-boot network and credential provisioning, build OpenRC radio services disabled by default, validate modem configurations, implement authenticated TLS dashboard and atomic configuration with rollback. Retain upstream license notices and source obligations. No encryption modifications. Do not flash the old companion image expecting a fully independent system.
