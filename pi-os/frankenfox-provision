@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+install -d -m0750 -o root -g frankenfox /etc/frankenfox
+if [ ! -s /etc/frankenfox/admin-token ]; then
+  umask 027
+  openssl rand -hex 32 > /etc/frankenfox/admin-token
+fi
+chown root:frankenfox /etc/frankenfox/admin-token
+chmod 0640 /etc/frankenfox/admin-token

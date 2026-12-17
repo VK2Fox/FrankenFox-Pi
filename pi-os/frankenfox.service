@@ -1,0 +1,17 @@
+[Unit]
+Description=FrankenFox independent hotspot dashboard
+After=local-fs.target
+[Service]
+Type=simple
+User=frankenfox
+Group=frankenfox
+ExecStartPre=+/usr/local/sbin/frankenfox-provision
+ExecStart=/usr/local/bin/frankenfox
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+[Install]
+WantedBy=multi-user.target

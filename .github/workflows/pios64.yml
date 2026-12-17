@@ -1,0 +1,49 @@
+name: FrankenFox-Pi ARM64 Pi 5 foundation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/pios64.yml'
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.25.x'
+          cache: false
+      - name: Test and compile ARM64
+        env:
+          GO111MODULE: 'off'
+          CGO_ENABLED: '0'
+        run: |
+          go test ./independent
+          mkdir -p dist
+          GOOS=linux GOARCH=arm64 go build -trimpath -o dist/frankenfox-arm64 ./independent
+          file dist/frankenfox-arm64
+          git rev-parse HEAD > dist/source-revision.txt
+      - name: Download official 64-bit Lite base and verify
+        run: |
+          url=https://downloads.raspberrypi.com/raspios_lite_arm64_latest
+          effective=$(curl -fL --retry 3 -o upstream.img.xz -w '%{url_effective}' "$url")
+          printf '%s\n' "$effective" > dist/upstream-url.txt
+          curl -fL --retry 3 "$effective.sha256" -o upstream.sha256
+          expected=$(awk 'NR==1{print $1}' upstream.sha256)
+          [[ "$expected" =~ ^[a-fA-F0-9]{64}$ ]]
+          printf '%s  upstream.img.xz\n' "$expected" | sha256sum -c -
+          cp upstream.sha256 dist/upstream.sha256
+          bash tools/build-pios64.sh upstream.img.xz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FrankenFox-Pi-v1.0-rc2-arm64
+          path: dist/
+          compression-level: 0
+      - name: Publish candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0-rc2-arm64 dist/* --target "$GITHUB_SHA" --prerelease --title "FrankenFox-Pi v1.0-rc2 ARM64" --notes "Experimental Raspberry Pi OS Lite 64-bit foundation for Pi 5. Official upstream image URL and checksum included. Preserves boot partition layout and native network provisioning. Independent authenticated loopback dashboard; use SSH tunnel. No MCP, no radio packages or RF transmission yet. Physical boot testing outstanding. Upstream OS and source information: https://www.raspberrypi.com/software/operating-systems/ and https://archive.raspberrypi.com/debian/ ."
