@@ -1,0 +1,53 @@
+name: FrankenFox-Pi v1.0 test image
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'independent/**'
+      - 'tools/build-independent.sh'
+      - '.github/workflows/v1-test.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.25.x'
+          cache: false
+      - name: Test and compile
+        env:
+          GO111MODULE: 'off'
+          CGO_ENABLED: '0'
+        run: |
+          go test ./independent
+          mkdir -p dist
+          GOOS=linux GOARCH=arm GOARM=6 go build -trimpath -o dist/frankenfox-armv6 ./independent
+          git rev-parse HEAD > dist/source-revision.txt
+      - name: Build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-user-static binfmt-support parted e2fsprogs xz-utils
+          sudo update-binfmts --enable qemu-arm
+      - name: Download and verify RasPINE
+        run: |
+          base=RasPINE-2026-12-14.img.xz
+          url=https://github.com/MW0MWZ/RasPINE/releases/download/v2026-12-14
+          curl -fL --retry 3 "$url/$base" -o "$base"
+          curl -fL --retry 3 "$url/$base.sha256" -o "$base.sha256"
+          expected=$(awk 'NR==1{print $1}' "$base.sha256")
+          [[ "$expected" =~ ^[a-fA-F0-9]{64}$ ]]
+          printf '%s  %s\n' "$expected" "$base" | sha256sum -c -
+          bash tools/build-independent.sh "$base"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FrankenFox-Pi-v1.0-rc1-test
+          path: dist/
+          compression-level: 0
+          if-no-files-found: error

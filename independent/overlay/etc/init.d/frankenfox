@@ -1,0 +1,17 @@
+#!/sbin/openrc-run
+description="FrankenFox independent dashboard"
+command="/usr/local/bin/frankenfox"
+command_user="frankenfox"
+supervisor="supervise-daemon"
+respawn_delay=5
+respawn_max=3
+respawn_period=60
+depend() { need localmount; }
+start_pre() {
+  checkpath -d -m 0750 -o root:frankenfox /etc/frankenfox
+  if [ ! -s /etc/frankenfox/admin-token ]; then
+    (umask 027; openssl rand -hex 32 > /etc/frankenfox/admin-token) || return 1
+  fi
+  chown root:frankenfox /etc/frankenfox/admin-token
+  chmod 0640 /etc/frankenfox/admin-token
+}
