@@ -1,0 +1,40 @@
+name: Release independent ARMv6 package
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/release-addon.yml'
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.25.x'
+          cache: false
+      - name: Test and package
+        env:
+          GO111MODULE: 'off'
+          CGO_ENABLED: '0'
+        run: |
+          go test ./independent
+          mkdir -p package dist
+          GOOS=linux GOARCH=arm GOARM=6 go build -trimpath -o package/frankenfox-armv6 ./independent
+          cp independent/README.md independent/TESTING.md package/
+          cp independent/overlay/etc/init.d/frankenfox package/frankenfox.openrc
+          git rev-parse HEAD > package/source-revision.txt
+          tar -czf dist/FrankenFox-Pi-v1.0-rc1-armv6.tar.gz -C package .
+          (cd dist && sha256sum *.tar.gz > SHA256SUMS.txt)
+      - name: Publish experimental add-on
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=v1.0-rc1
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to replace assets"
+            exit 1
+          fi
+          gh release create "$tag" dist/* --target "$GITHUB_SHA" --prerelease --title "FrankenFox-Pi v1.0-rc1" --notes "Experimental independent ARMv6 application package; not a bootable SD image. No MCP dependency. Loopback-only authenticated status; RF and configuration controls are not implemented. Physical boot and RF tests outstanding. The separately built RasPINE test image is available through Actions run 49979506910, not redistributed in this release."
