@@ -1,0 +1,31 @@
+name: RC3 dashboard upgrade
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/dashboard-rc3.yml'
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.25.x'
+          cache: false
+      - name: Test access boundaries and compile
+        env:
+          GO111MODULE: 'off'
+          CGO_ENABLED: '0'
+        run: |
+          go test ./independent
+          mkdir -p dist
+          GOOS=linux GOARCH=arm64 go build -trimpath -o dist/frankenfox-arm64 ./independent
+          (cd dist && sha256sum frankenfox-arm64 > frankenfox-arm64.sha256)
+      - name: Publish in-place upgrade
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0-rc3-dashboard dist/* --target "$GITHUB_SHA" --prerelease --title "FrankenFox-Pi RC3 dashboard upgrade (ARM64)" --notes "In-place upgrade for working RC2 Pi 5 installations. Public read-only dashboard and status, authentication required for configuration/admin. Classic Pi-Star-inspired Hamhub appearance. Activity tables are placeholders until radio feeds are integrated. Existing Nginx HTTPS, admin token and systemd service retained. No SD image or RF changes in this release."
