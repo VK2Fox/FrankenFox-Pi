@@ -1,0 +1,31 @@
+name: RC4.1 active modem discovery upgrade
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/hat-rc41.yml'
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.25.x'
+          cache: false
+      - name: Test and compile
+        env:
+          GO111MODULE: 'off'
+          CGO_ENABLED: '0'
+        run: |
+          go test ./independent
+          mkdir -p dist
+          GOOS=linux GOARCH=arm64 go build -trimpath -o dist/frankenfox-arm64 ./independent
+          (cd dist && sha256sum frankenfox-arm64 > frankenfox-arm64.sha256)
+      - name: Publish discovery upgrade
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0-rc4.1-hat dist/* --target "$GITHUB_SHA" --prerelease --title "FrankenFox-Pi RC4.1 active modem discovery" --notes "ARM64 in-place update. Protected selected-port MMDVM GET_VERSION query, three baud rates, passive discovery, no GPIO reset or RF configuration. Existing HTTPS retained. Hardware testing pending."
