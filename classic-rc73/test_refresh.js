@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const {intervalFor,canRefresh}=require('./refresh.js');
+assert.equal(intervalFor('/',''),60);
+assert.equal(intervalFor('/admin/',''),120);
+assert.equal(intervalFor('/admin/configure.php',''),0);
+assert.equal(intervalFor('/admin/','?action=unlink'),0);
+const state={paused:false,dirty:false,hidden:false,editing:false,dialog:false,idle:30,remaining:0};
+assert.equal(canRefresh(state),true);
+for(const key of ['paused','dirty','hidden','editing','dialog'])assert.equal(canRefresh({...state,[key]:true}),false);
+assert.equal(canRefresh({...state,idle:0}),false);
+assert.equal(canRefresh({...state,remaining:10}),false);
+console.log('Refresh safety fixtures passed');
