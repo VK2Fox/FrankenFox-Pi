@@ -1,0 +1,4 @@
+# FrankenFox-Pi RC6.1 — Direct Hamhub dashboard
+Corrects RC6 installations where the active browser-selected stylesheet did not display the theme. The public dashboard and compatible full admin pages now directly reference a versioned local stylesheet after their existing styles and have a real FrankenFox masthead. Existing server-side code, AJAX refreshes, authentication, modem settings, forms and radio services are retained. No new OS image or reboot needed.
+For classic Pi-Star 4.3.7. Extract the release and verify SHA256SUMS.txt; run sudo bash install.sh from classic-rc61. Refresh with Ctrl+F5. To verify, view page source and find frankenfox-rc61.css. To restore the previous page markup, run sudo bash rollback.sh. Backups are kept in /var/lib/frankenfox-rc61. Pi-Star updates may overwrite the overlay; reapply if necessary.
+This remains a release candidate; browser and RF testing on actual hardware is required.
