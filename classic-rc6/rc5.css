@@ -1,0 +1,16 @@
+/* FrankenFox-Pi RC5 — Hamhub theme; original Pi-Star credits retained */
+html,body{background:#0b1420!important;color:#e5eef8!important;font-family:Arial,sans-serif!important}
+.container,.content,.main{background:#142333!important;color:#e5eef8!important}
+.header{background:#142333!important;color:#55d8dc!important;border-bottom:2px solid #55d8dc!important}
+.header:before{content:"FRANKENFOX-PI | HAMHUB EDITION";display:block;clear:both;padding:12px 8px;font-size:22px;font-weight:bold;letter-spacing:1px;color:#55d8dc}
+h1,h2,h3,h4{color:#55d8dc!important}
+a,a:visited{color:#55d8dc!important}
+table{background:#142333!important;color:#e5eef8!important;border-color:#37536a!important}
+th{background:#192c40!important;color:#55d8dc!important;border-color:#37536a!important}
+td{border-color:#37536a!important}
+tr:nth-child(odd){background:#142333;color:#e5eef8}
+tr:nth-child(even){background:#192c40;color:#e5eef8}
+input:not([type=checkbox]):not([type=radio]),select,textarea{background:#0b1420!important;color:#e5eef8!important;border:1px solid #37536a!important}
+button,input[type=submit],input[type=button]{background:#55d8dc!important;color:#0b1420!important;border:1px solid #55d8dc!important;border-radius:4px;padding:4px 8px}
+.footer{background:#142333!important;color:#b9d7e8!important}
+
