@@ -1,0 +1,35 @@
+name: Build RC7.3 full SD-card image
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish full disk image to Releases (confirm upstream redistribution and source obligations first)"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install build requirements
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y e2fsprogs php-cli xz-utils
+          export PATH="/usr/sbin:$PATH"
+          php -r 'if (!function_exists("token_get_all")) exit(1);'
+      - name: Download official classic base
+        run: curl -fL --retry 3 https://www.pistar.uk/downloads/Pi-Star_RPi_V4.3.7_01-May-2026.zip -o base.zip
+      - name: Build and verify complete image
+        run: |
+          export PATH="/usr/sbin:$PATH"
+          python3 classic-image/build.py base.zip dist
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+      - name: Publish opt-in prerelease
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0-rc7.3-classic-image dist/*.img.xz dist/SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "FrankenFox-Pi RC7.3 full classic SD image" --notes-file classic-image/README.md
