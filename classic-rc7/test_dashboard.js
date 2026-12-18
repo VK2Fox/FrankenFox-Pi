@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict');
+const {activity,classifyColor,duration}=require('./dashboard.js');
+assert.equal(activity([]).label,'No activity reported');
+const rf=['12:00','DMR TS2','VK2FOX','505','RF','TX 5+ sec'];
+const net=['12:00','M17','VK2ABC','M17-AUS','Net','TX 3+ sec'];
+assert.equal(activity([rf]).state,'rf');
+assert.equal(activity([net]).state,'network');
+assert.equal(activity([rf.slice(0,5).concat('3.0')]).state,'idle');
+assert.equal(activity([net]).target,'M17-AUS');
+assert.equal(classifyColor('rgb(17, 221, 17)'),'enabled');
+assert.equal(classifyColor('rgb(102, 102, 102)'),'disabled');
+assert.equal(classifyColor('rgb(19, 30, 45)'),'unknown');
+assert.equal(duration(90061),'1d 1h 1m');
+assert.equal(duration(null),'Unavailable');
+console.log('Dashboard data fixtures passed');
