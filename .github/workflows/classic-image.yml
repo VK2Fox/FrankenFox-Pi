@@ -27,9 +27,13 @@ jobs:
           export PATH="/usr/sbin:$PATH"
           python3 classic-image/build.py base.zip dist
           (cd dist && sha256sum -c SHA256SUMS.txt)
+      - name: Package and verify flashable ZIP
+        run: |
+          python3 classic-image/zip_image.py dist/*.img.xz
+          (cd dist && sha256sum -c SHA256SUMS-ZIP.txt)
       - name: Publish opt-in prerelease
         if: inputs.publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v1.0-rc7.3-classic-image dist/*.img.xz dist/SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "FrankenFox-Pi RC7.3 full classic SD image" --notes-file classic-image/README.md
+          gh release create v1.0-rc7.3-classic-image dist/*.img.zip dist/*.img.xz dist/SHA256SUMS.txt dist/SHA256SUMS-ZIP.txt --target "$GITHUB_SHA" --prerelease --title "FrankenFox-Pi RC7.3 full classic SD image" --notes-file classic-image/README.md
