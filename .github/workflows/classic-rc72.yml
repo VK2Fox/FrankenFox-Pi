@@ -1,0 +1,31 @@
+name: RC7.2 Wi-Fi theme hotfix
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'classic-rc72/**'
+      - '.github/workflows/classic-rc72.yml'
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate and package
+        run: |
+          bash -n classic-rc72/install.sh
+          bash -n classic-rc72/rollback.sh
+          php -v
+          bash -n classic-rc72/web-restart.sh
+          (cd classic-rc72 && python3 -m unittest -v test_overlay)
+          rm -rf classic-rc72/__pycache__
+          mkdir dist
+          tar -czf dist/FrankenFox-Pi-v1.0-rc7.2-classic.tar.gz classic-rc72
+          (cd dist && sha256sum FrankenFox-Pi-v1.0-rc7.2-classic.tar.gz > SHA256SUMS.txt)
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0-rc7.2-classic dist/* --target "$GITHUB_SHA" --prerelease --title "FrankenFox-Pi RC7.2 Wi-Fi theme hotfix" --notes-file classic-rc72/README.md
