@@ -1,0 +1,25 @@
+/* FrankenFox-Pi RC7 live dashboard — add-on to the RC6.1 shell */
+.ff7-overview{flex:0 0 100%;width:100%;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;font:14px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left;color:#e8f1fa}
+.ff7-card{background:#131e2d;border:1px solid #2b3c50;border-radius:12px;padding:16px;min-width:0;box-shadow:0 5px 18px #0002}
+.ff7-label{display:block;color:#a1b5c9;font-size:.8rem;font-weight:650;margin-bottom:8px}
+.ff7-value{display:block;font-size:1.5rem;font-weight:740;color:#e8f1fa;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;line-height:1.25}
+.ff7-detail{display:block;margin-top:6px;color:#a1b5c9;font-size:.82rem;overflow-wrap:anywhere}
+.ff7-wide{grid-column:span 2}
+.ff7-modes{grid-column:1/-1}
+.ff7-mode-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin-top:8px}
+.ff7-mode{background:#0b1421;border:1px solid #2b3c50;border-radius:8px;padding:9px;color:#a1b5c9}
+.ff7-mode strong{display:block;font-size:.9rem;color:#e8f1fa}
+.ff7-mode[data-state=enabled]{border-color:#318579}
+.ff7-mode[data-state=enabled] span{color:#62e4b4}
+.ff7-mode[data-state=disabled] span{color:#a1b5c9}
+.ff7-mode[data-state=unknown] span{color:#ffcc82}
+.ff7-value[data-state=rf]{color:#62e4b4}
+.ff7-value[data-state=network]{color:#55d8dc}
+.ff7-value[data-state=stale]{color:#ffcc82}
+.ff7-action{display:inline-block;padding:6px 11px;border:1px solid #2b3c50;border-radius:8px;background:#192b3d;color:#55d8dc!important;text-decoration:none!important;font-weight:650;margin-top:8px}
+.ff7-action:hover,.ff7-action:focus-visible{border-color:#55d8dc}
+.ff7-overview a:focus-visible{outline:2px solid #55d8dc}
+.ff7-health-status{grid-column:1/-1;color:#a1b5c9;font-size:.78rem;min-height:1.1em}
+.ff-hamhub-brand small:after{content:" · RC7";color:#55d8dc;font-weight:650}
+@media(max-width:850px){.ff7-overview{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:450px){.ff7-overview{gap:8px}.ff7-card{padding:12px}.ff7-value{font-size:1.2rem}.ff7-wide{grid-column:1/-1}}
