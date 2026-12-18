@@ -1,0 +1,30 @@
+name: RC6 Hamhub dashboard
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'classic-rc6/**'
+      - '.github/workflows/classic-rc6.yml'
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate and package
+        run: |
+          bash -n classic-rc6/install.sh
+          bash -n classic-rc6/rollback.sh
+          php -v
+          (cd classic-rc6 && python3 -m unittest -v test_theme)
+          rm -rf classic-rc6/__pycache__
+          mkdir dist
+          tar -czf dist/FrankenFox-Pi-v1.0-rc6-classic.tar.gz classic-rc6
+          (cd dist && sha256sum FrankenFox-Pi-v1.0-rc6-classic.tar.gz > SHA256SUMS.txt)
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0-rc6-classic dist/* --target "$GITHUB_SHA" --prerelease --title "FrankenFox-Pi RC6 Hamhub dashboard" --notes-file classic-rc6/README.md
