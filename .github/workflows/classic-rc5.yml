@@ -1,0 +1,25 @@
+name: RC5 classic Pi-Star overlay
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'classic-rc5/**'
+      - '.github/workflows/classic-rc5.yml'
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate and package
+        run: |
+          bash -n classic-rc5/install.sh classic-rc5/rollback.sh
+          mkdir dist
+          tar -czf dist/FrankenFox-Pi-v1.0-rc5-classic.tar.gz classic-rc5
+          (cd dist && sha256sum FrankenFox-Pi-v1.0-rc5-classic.tar.gz > SHA256SUMS.txt)
+      - name: Release overlay
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0-rc5-classic dist/* --target "$GITHUB_SHA" --prerelease --title "FrankenFox-Pi RC5 Classic Pi-Star overlay" --notes-file classic-rc5/README.md
