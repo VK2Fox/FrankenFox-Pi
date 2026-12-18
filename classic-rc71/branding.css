@@ -1,0 +1,19 @@
+/* FrankenFox-Pi RC7.1 — unified product branding */
+.ff-hamhub-brand .ff-hamhub-mark,.ff71-logo{width:58px;height:58px;object-fit:contain;flex:none;background:transparent!important;border:0!important;display:block;padding:0!important}
+.ff-hamhub-brand{gap:14px!important;align-items:center!important}
+.ff-hamhub-brand small:after{content:" · RC7.1"!important}
+.ff71-credits{margin:8px auto;color:#a1b5c9;text-align:center;max-width:100%;font-size:.8rem;line-height:1.5}
+.ff71-credits summary{cursor:pointer;display:list-item;color:#55d8dc;font-weight:600;padding:5px;list-style-position:inside}
+.ff71-credits summary:focus-visible{outline:2px solid #55d8dc;outline-offset:2px}
+.ff71-credits[open] summary{margin-bottom:8px}
+@media(max-width:550px){.ff-hamhub-brand .ff-hamhub-mark,.ff71-logo{width:46px;height:46px}}
+.ff71-standalone{background:#131e2d;color:#e8f1fa;border:1px solid #2b3c50;border-radius:12px;margin:12px;padding:12px;font:14px/1.5 system-ui,sans-serif}
+.ff71-standalone .ff-hamhub-brand{display:flex;align-items:center;gap:12px}
+.ff71-standalone strong,.ff71-standalone small{display:block}
+.ff71-standalone strong{font-size:1.4rem}
+.ff71-standalone small{color:#a1b5c9}
+.ff-hamhub-brand{display:flex!important;align-items:center!important;text-align:left!important;color:#e8f1fa!important}
+.ff-hamhub-brand strong,.ff-hamhub-brand small{display:block}
+.ff-hamhub-brand strong{font-weight:750;color:#e8f1fa!important}
+.ff-hamhub-brand small{color:#a1b5c9!important;font-size:.82rem}
+.header.ff-hamhub-header:before{content:none!important}
