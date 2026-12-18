@@ -1,0 +1,36 @@
+name: RC7 Hamhub live dashboard
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'classic-rc7/**'
+      - '.github/workflows/classic-rc7.yml'
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate and package
+        run: |
+          bash -n classic-rc7/install.sh
+          bash -n classic-rc7/rollback.sh
+          php -v
+          php -l classic-rc7/health.php
+          REQUEST_METHOD=GET php classic-rc7/health.php | python3 -c 'import sys,json; d=json.load(sys.stdin); assert set(d)=={"temperature_c","memory_used_percent","uptime_seconds"}; assert 0 <= d["memory_used_percent"] <= 100; assert d["uptime_seconds"] > 0'
+          REQUEST_METHOD=POST php classic-rc7/health.php | python3 -c 'import sys,json; assert json.load(sys.stdin)=={"error":"GET only"}'
+          node --check classic-rc7/dashboard.js
+          node classic-rc7/test_dashboard.js
+          bash -n classic-rc7/web-restart.sh
+          (cd classic-rc7 && python3 -m unittest -v test_overlay)
+          rm -rf classic-rc7/__pycache__
+          mkdir dist
+          tar -czf dist/FrankenFox-Pi-v1.0-rc7-classic.tar.gz classic-rc7
+          (cd dist && sha256sum FrankenFox-Pi-v1.0-rc7-classic.tar.gz > SHA256SUMS.txt)
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0-rc7-classic dist/* --target "$GITHUB_SHA" --prerelease --title "FrankenFox-Pi RC7 Hamhub live dashboard" --notes-file classic-rc7/README.md
