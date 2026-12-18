@@ -1,0 +1,39 @@
+name: RC7.3 cumulative upgrade
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'classic-rc73/**'
+      - '.github/workflows/classic-rc73.yml'
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate and package
+        run: |
+          bash -n classic-rc73/install.sh
+          bash -n classic-rc73/rollback.sh
+          php -v
+          node --check classic-rc73/refresh.js
+          node classic-rc73/test_refresh.js
+          (cd classic-rc73 && python3 -m unittest -v test_voice)
+          (cd classic-rc61 && python3 -m unittest -v test_overlay)
+          (cd classic-rc7 && python3 -m unittest -v test_overlay && node test_dashboard.js)
+          (cd classic-rc71 && python3 -m unittest -v test_overlay && node test_branding.js)
+          (cd classic-rc72 && python3 -m unittest -v test_overlay)
+          mkdir -p classic-rc73/components
+          cp -a classic-rc61 classic-rc7 classic-rc71 classic-rc72 classic-rc73/components/
+          (cd classic-rc73 && python3 -m unittest -v test_upgrade)
+          find classic-rc73 -type d -name __pycache__ -prune -exec rm -rf {} +
+          mkdir dist
+          tar -czf dist/FrankenFox-Pi-v1.0-rc7.3-classic.tar.gz classic-rc73
+          (cd dist && sha256sum FrankenFox-Pi-v1.0-rc7.3-classic.tar.gz > SHA256SUMS.txt)
+      - name: Publish cumulative release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0-rc7.3-classic dist/* --target "$GITHUB_SHA" --prerelease --title "FrankenFox-Pi RC7.3 cumulative upgrade" --notes-file classic-rc73/README.md
