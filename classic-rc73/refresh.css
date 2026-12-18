@@ -1,0 +1,4 @@
+.ff73-refresh{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:#a1b5c9;font:12px/1.4 system-ui,sans-serif;border-top:1px solid #2b3c50;padding-top:8px;margin-top:4px}
+.ff73-refresh button{font:600 12px system-ui!important;background:#192b3d!important;color:#55d8dc!important;border:1px solid #2b3c50!important;border-radius:7px!important;padding:5px 9px!important;cursor:pointer}
+.ff73-refresh span{margin-right:auto}
+.ff-hamhub-brand small:after{content:" · RC7.3"!important}
