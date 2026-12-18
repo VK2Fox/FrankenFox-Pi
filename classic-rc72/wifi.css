@@ -1,0 +1,25 @@
+/* RC7.2 Wi-Fi theme — only loaded inside the native wireless editor */
+body{background:#090f19!important;color:#e8f1fa!important;font:14px/1.45 system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+.infobox,.network,.NetworkBoxes{background:#131e2d!important;color:#e8f1fa!important;border:1px solid #2b3c50!important;border-radius:9px;padding:8px;box-sizing:border-box}
+.NetworkBoxes{background:#0b1421!important;margin:6px 0}
+.infoheader,.intheader,.intfooter{background:#192b3d!important;color:#55d8dc!important;border-color:#2b3c50!important;padding:5px 0;box-sizing:border-box}
+.intinfo,.wifiinfo{background:#131e2d!important;color:#e8f1fa!important;border-color:#2b3c50!important;box-sizing:border-box}
+.intinfo{width:50%!important}
+.wifiinfo{margin-left:50%!important}
+.tail{background:#090f19!important;color:#090f19!important}
+.tableft{color:#a1b5c9}
+a{color:#55d8dc}
+table{background:#131e2d!important;color:#e8f1fa;border-color:#2b3c50!important}
+th{background:#192b3d!important;color:#55d8dc!important;border-color:#2b3c50!important}
+td{border-color:#2b3c50!important}
+tr:nth-child(even):not([bgcolor]):not([style*="background"]){background:#162536}
+tr:nth-child(odd):not([bgcolor]):not([style*="background"]){background:#0b1421}
+input[type=text],input[type=password],select,textarea{background:#0b1421;color:#e8f1fa;border:1px solid #2b3c50;border-radius:6px;padding:5px 7px;max-width:100%;box-sizing:border-box;font:inherit}
+/* Preserve upstream inline validation backgrounds; keep their text legible. */
+input[style*="rgb(255, 208, 208)"],input[style*="rgb(208, 255, 208)"],input[style*="#ffd0d0" i],input[style*="#d0ffd0" i]{color:#07141b!important}
+input[type=button],input[type=submit],button{background:#55d8dc!important;color:#07141b!important;border:1px solid #55d8dc!important;border-radius:7px;padding:6px 10px;font:600 13px system-ui,sans-serif;cursor:pointer}
+input:disabled,button:disabled{opacity:.55;cursor:not-allowed}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #55d8dc;outline-offset:2px}
+.red,span[style*="color:red" i],span[style*="color: red" i]{color:#ff8585!important}
+.green,span[style*="color:green" i],span[style*="color: green" i]{color:#62e4b4!important}
+@media(max-width:600px){.intinfo,.wifiinfo{width:100%!important;margin:0!important;float:none!important}.tableft{width:100px;max-width:30%}}
