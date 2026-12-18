@@ -1,0 +1,36 @@
+/* FrankenFox-Pi RC6 — Hamhub interface */
+:root{color-scheme:dark;--ff-bg:#090f19;--ff-panel:#131e2d;--ff-border:#2b3c50;--ff-text:#e8f1fa;--ff-muted:#a1b5c9;--ff-accent:#55d8dc;--ff-inset:#0b1421}
+html,body{min-height:100%;margin:0!important;background:radial-gradient(ellipse at top,#173149,var(--ff-bg) 65%) fixed!important;color:var(--ff-text)!important;font:14px/1.5 system-ui,-apple-system,Segoe UI,Arial,sans-serif!important}
+.container,.container *{box-sizing:border-box}
+.container{width:calc(100% - 32px)!important;max-width:1440px!important;margin:20px auto!important;background:transparent!important;border:0!important;box-shadow:none!important;display:flex!important;flex-wrap:wrap;align-items:flex-start;gap:16px;padding:0!important;text-align:left}
+.container>.header,.container>.footer,.container>.contentwide{flex:0 0 100%;width:100%!important;min-width:0;float:none!important;clear:both!important;position:relative!important;height:auto!important;margin:0!important;left:auto!important;right:auto!important}
+.container>.header{background:#0b1421e8!important;border:1px solid var(--ff-border)!important;border-radius:12px;padding:18px 22px!important;text-align:left!important;color:var(--ff-muted)!important;box-shadow:0 8px 30px #0002}
+.header:before{content:"FrankenFox-Pi";display:block;clear:both;font-size:clamp(1.6rem,3vw,2.4rem);font-weight:750;letter-spacing:-.035em;line-height:1.1;color:var(--ff-text);margin-bottom:10px}
+.header h1{font-size:1rem!important;font-weight:500!important;color:var(--ff-muted)!important;text-align:left!important;margin:10px 0!important;clear:both;line-height:1.5!important}
+.header>div{font-size:.75rem!important;color:var(--ff-muted)!important}
+.header p{margin:16px 0 0!important;text-align:left!important;line-height:2.8!important;color:var(--ff-muted)!important}
+.header p a{display:inline-block;background:#192b3d;padding:6px 13px;border:1px solid var(--ff-border);border-radius:8px;line-height:1.4;color:var(--ff-accent)!important;text-decoration:none!important;font-weight:650;white-space:normal;margin:2px}
+.header p a:hover,.header p a:focus-visible{border-color:var(--ff-accent);background:#20384e}
+.container>.nav{flex:0 1 305px;min-width:0;width:305px!important;float:none!important;position:relative!important;height:auto!important;left:auto!important;right:auto!important;margin:0!important;padding:14px!important;background:var(--ff-panel)!important;border:1px solid var(--ff-border)!important;border-radius:12px;overflow-x:auto}
+.container>.content{flex:1 1 520px;min-width:0;width:auto!important;max-width:100%;float:none!important;position:relative!important;height:auto!important;left:auto!important;right:auto!important;margin:0!important;padding:0!important;background:transparent!important;overflow-x:auto}
+.container>.contentwide{background:var(--ff-panel)!important;border:1px solid var(--ff-border)!important;border-radius:12px;padding:16px!important;overflow-x:auto}
+.content>#lastHerd,.content>#localTxs,.content>#Pages,.content>#refLinks,.content>#cssConnects,.content>#bmConnects,.contentwide>#lh,.contentwide>#localTx,.contentwide>#sysInfo{background:var(--ff-panel);border:1px solid var(--ff-border);border-radius:12px;padding:14px;margin:0 0 14px;overflow-x:auto;max-width:100%}
+.content>br{display:none}
+h2,h3,h4{color:var(--ff-accent)!important;font-weight:650;line-height:1.4}h2{font-size:1.2rem!important}h3{font-size:1rem!important}
+a,a:visited{color:var(--ff-accent)!important}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--ff-accent);outline-offset:2px}
+/* Keep per-cell RF/mode status colours from upstream; style only neutral table surfaces. */
+.container table{max-width:100%;background:var(--ff-inset)!important;color:var(--ff-text);border:1px solid var(--ff-border)!important;border-collapse:separate!important;border-spacing:0!important;border-radius:8px;box-shadow:none!important;font-variant-numeric:tabular-nums;font-size:.86rem!important}
+.container th:not([style*="background"]):not([bgcolor]){background:#192b3d!important;color:var(--ff-accent)!important}
+.container td,.container th{border-color:var(--ff-border)!important;padding:6px 8px;vertical-align:middle}
+.container tr:nth-child(even):not([style*="background"]):not([bgcolor]){background:#162536}
+.container tr:nth-child(odd):not([style*="background"]):not([bgcolor]){background:var(--ff-inset)}
+.container td:not([style]):not([bgcolor]):not([class]){color:var(--ff-text)}
+.container caption{color:var(--ff-accent);text-align:left;font-size:1rem;font-weight:650;padding:8px 0}
+input,select,textarea,button{font:inherit;max-width:100%}
+input:not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=reset]):not([type=image]),select,textarea,.nice-select,.nice-select .list{background:var(--ff-inset)!important;color:var(--ff-text)!important;border:1px solid var(--ff-border)!important;border-radius:7px!important;padding:7px;}
+button,input[type=submit],input[type=button],input[type=reset]{background:var(--ff-accent)!important;color:#07141b!important;border:1px solid var(--ff-accent)!important;border-radius:8px!important;padding:7px 13px!important;font-weight:650;cursor:pointer}
+button:disabled,input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
+.container>.footer{font-size:.8rem!important;color:var(--ff-muted)!important;background:transparent!important;border:0!important;border-top:1px solid var(--ff-border)!important;padding:18px!important;text-align:center!important;line-height:1.6!important}
+@media(max-width:900px){.container>.nav,.container>.content{flex:0 0 100%;width:100%!important}.container{width:calc(100% - 24px)!important;gap:12px;margin:12px auto!important}}
+@media(max-width:550px){.container>.header{padding:14px!important}.container>.contentwide,.container>.nav{padding:10px!important}.container td,.container th{padding:5px}.header>div{float:none!important;text-align:left!important;padding:0!important}.header p a{padding:6px 9px}.container table{font-size:.79rem!important}}
+@media print{html,body{background:white!important;color:black!important}.container{display:block!important}.container>.header,.container>.nav,.container>.contentwide,.container table,.container> .footer{background:white!important;color:black!important;box-shadow:none!important}.container a{color:black!important}}
