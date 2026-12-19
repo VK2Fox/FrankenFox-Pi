@@ -1,0 +1,19 @@
+[Unit]
+Description=FrankenFox native MMDVM host (manual opt-in)
+After=network-online.target mosquitto.service
+Wants=network-online.target
+ConditionPathExists=/etc/frankenfox/radio-enabled
+[Service]
+Type=simple
+User=mmdvm
+Group=mmdvm
+SupplementaryGroups=dialout
+ExecStart=/usr/local/lib/frankenfox/MMDVM-Host /etc/frankenfox/MMDVM-Host.ini
+WorkingDirectory=/var/lib/frankenfox-radio
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+[Install]
+WantedBy=multi-user.target
