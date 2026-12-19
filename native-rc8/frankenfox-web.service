@@ -1,0 +1,18 @@
+[Unit]
+Description=FrankenFox native dashboard
+After=network.target
+[Service]
+Type=simple
+User=frankenfox
+Group=www-data
+RuntimeDirectory=frankenfox
+RuntimeDirectoryMode=0750
+ExecStart=/usr/bin/python3 /opt/frankenfox-native/app.py
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/run/frankenfox
+[Install]
+WantedBy=multi-user.target
