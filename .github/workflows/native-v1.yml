@@ -1,0 +1,76 @@
+name: V1.0 Native ARM64 hardware test
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['native-v1/**', '.github/workflows/native-v1.yml']
+permissions:
+  contents: write
+concurrency:
+  group: native-v1-test1
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v6
+      - name: Native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libmosquitto-dev nlohmann-json3-dev git file nginx apache2-utils openssl curl python3-serial
+      - name: Test modem protocol and configuration
+        run: |
+          (cd native-v1 && python3 -m unittest -v test_radioctl)
+          for script in native-v1/*.sh; do bash -n "$script"; done
+      - name: Compile upstream MMDVM and gateways
+        run: |
+          bash native-rc8/build-radio.sh
+          bash native-v1/build-gateways.sh
+          cp -a native-rc8/radio/. native-v1/radio/
+          python3 native-v1/prepare-gateways.py native-v1/radio
+          for exe in MMDVM-Host DMRGateway P25Gateway P25Parrot YSFGateway NXDNGateway; do
+            file "native-v1/radio/$exe" | grep -E 'ARM aarch64|ARM64'
+            ldd "native-v1/radio/$exe" | tee /tmp/ff-ldd
+            if grep -q 'not found' /tmp/ff-ldd; then exit 1; fi
+          done
+      - name: Compose and test application
+        run: |
+          mkdir -p staging/native-v1
+          cp -a native-rc8/. staging/native-v1/
+          cp -a native-v1/. staging/native-v1/
+          python3 native-v1/extend-dashboard.py staging/native-v1
+          sed -i 's/RC8.0 ready/V1.0-test1 dashboard ready/' staging/native-v1/install.sh
+          (cd staging/native-v1 && python3 -m unittest -v test_app test_radioctl)
+          node --check staging/native-v1/web/app.js
+          python3 -m py_compile staging/native-v1/activity.py
+          # The release must have all RF modes disabled and a null modem.
+          grep -q '^Protocol=null' staging/native-v1/radio/MMDVM-Host.ini
+          ! grep -E '^(Enable|Enabled|Beacons)=1$' staging/native-v1/radio/MMDVM-Host.ini
+      - name: Verify web authentication
+        run: |
+          sudo mkdir -p /etc/frankenfox /run/frankenfox
+          sudo openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=test -keyout /etc/frankenfox/tls.key -out /etc/frankenfox/tls.crt
+          sudo htpasswd -bcB /etc/frankenfox/admin.htpasswd admin ci-test-only
+          sudo rm -f /etc/nginx/sites-enabled/default
+          sudo cp staging/native-v1/nginx.conf /etc/nginx/sites-enabled/frankenfox-native
+          sudo nginx -t
+          sudo env FRANKENFOX_SOCKET=/run/frankenfox/web.sock python3 staging/native-v1/app.py &
+          for i in {1..15}; do test -S /run/frankenfox/web.sock && break; sleep 1; done
+          sudo chgrp www-data /run/frankenfox/web.sock
+          sudo systemctl restart nginx
+          curl -fsS http://127.0.0.1/api/status
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1/api/admin)" = 403
+          test "$(curl -ks -o /dev/null -w '%{http_code}' https://127.0.0.1/admin/)" = 401
+          curl -kfsS -u admin:ci-test-only https://127.0.0.1/api/admin
+      - name: Package test release
+        run: |
+          mkdir -p dist
+          find staging/native-v1 -type d -name __pycache__ -prune -exec rm -rf {} +
+          tar -C staging -czf dist/FrankenFox-Pi-v1.0-test1-native-arm64.tar.gz native-v1
+          (cd dist && sha256sum *.tar.gz > SHA256SUMS.txt)
+      - name: Publish hardware-test prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0.0-test1 dist/* --target "$GITHUB_SHA" --prerelease --title "FrankenFox-Pi V1.0 Test 1 (native ARM64)" --notes-file native-v1/README-V1.md
