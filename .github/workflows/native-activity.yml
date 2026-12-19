@@ -1,0 +1,41 @@
+name: V1.0 Test 3 P25 directory and activity add-on
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['native-activity/**','.github/workflows/native-activity.yml']
+permissions:
+  contents: write
+jobs:
+  test-package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Test decoder and directory validation
+        run: |
+          (cd native-activity && python3 -m unittest -v test_activity)
+          bash -n native-activity/install.sh
+      - name: Compose and verify upgrade
+        run: |
+          mkdir -p stage/web
+          cp native-rc8/app.py stage/
+          cp native-rc8/web/* stage/web/
+          python3 native-v1/extend-dashboard.py stage
+          cp native-config/config_api.py native-activity/p25_tools.py stage/
+          cp native-config/config.{html,js,css} stage/web/
+          python3 native-activity/patch.py stage
+          python3 native-activity/patch.py stage
+          node --check stage/web/config.js
+          node --check stage/web/app.js
+          python3 -m py_compile stage/config_api.py
+          grep -q 'P25 last heard' stage/web/dashboard.html
+          grep -q 'Save static talkgroups' stage/web/config.html
+          PYTHONPATH=stage python3 -c 'import config_api; assert "p25" in config_api.settings()'
+      - name: Publish test add-on
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist
+          tar --exclude=__pycache__ -czf dist/FrankenFox-Pi-v1.0-test3-activity.tar.gz native-activity
+          (cd dist && sha256sum *.tar.gz > SHA256SUMS.txt)
+          gh release create v1.0.0-test3-activity dist/* --target "$GITHUB_SHA" --prerelease --title "FrankenFox-Pi V1.0 Test 3 P25 directory and activity" --notes-file native-activity/README.md
