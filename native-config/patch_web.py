@@ -13,7 +13,8 @@ if "location = /api/config" not in s:
         loc+=f'''    location = {path} {{
         auth_basic "FrankenFox Administration";
         auth_basic_user_file /etc/frankenfox/admin.htpasswd;
-        alias /opt/frankenfox-native/web/{file};
+        root /opt/frankenfox-native/web;
+        try_files /{file} =404;
         default_type {typ};
         add_header Cache-Control no-store;
     }}
