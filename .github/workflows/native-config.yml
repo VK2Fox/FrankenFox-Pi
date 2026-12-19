@@ -25,6 +25,8 @@ jobs:
           sudo mkdir -p /etc/frankenfox /opt/frankenfox-native/web /run/frankenfox-config /run/frankenfox
           sudo openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=test -keyout /etc/frankenfox/tls.key -out /etc/frankenfox/tls.crt
           sudo htpasswd -bcB /etc/frankenfox/admin.htpasswd admin ci-test
+          sudo chgrp www-data /etc/frankenfox/admin.htpasswd
+          sudo chmod 640 /etc/frankenfox/admin.htpasswd
           sudo cp native-rc8/web/{admin,dashboard}.html /opt/frankenfox-native/web/
           sudo cp native-config/config.{html,js,css} /opt/frankenfox-native/web/
           sudo cp native-rc8/nginx.conf /etc/nginx/sites-available/frankenfox-native
@@ -44,6 +46,9 @@ jobs:
           curl -kfsS -u admin:ci-test https://127.0.0.1/api/config | grep -q '"fields"'
           test "$(curl -ks -u admin:ci-test -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -H 'Origin: https://evil.example' -H 'X-FrankenFox-Config: 1' -d '{"action":"start","confirm":true}' https://127.0.0.1/api/config)" = 403
           test "$(curl -ks -u admin:ci-test -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -H 'Origin: https://127.0.0.1' -H 'X-FrankenFox-Config: 1' -d '{"action":"start","confirm":false}' https://127.0.0.1/api/config)" = 400
+      - name: Diagnostic logs
+        if: failure()
+        run: sudo tail -n 50 /var/log/nginx/error.log
       - name: Release add-on
         env:
           GH_TOKEN: ${{ github.token }}
