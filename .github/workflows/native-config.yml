@@ -1,0 +1,54 @@
+name: V1.0 Test 2 configuration add-on
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['native-config/**','.github/workflows/native-config.yml']
+permissions:
+  contents: write
+jobs:
+  test-package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate editor and controller
+        run: |
+          cd native-config
+          python3 -m unittest -v test_config
+          node --check config.js
+          bash -n install.sh
+          python3 -m py_compile config_api.py patch_web.py
+      - name: Test protected routes
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nginx apache2-utils openssl
+          sudo mkdir -p /etc/frankenfox /opt/frankenfox-native/web /run/frankenfox-config /run/frankenfox
+          sudo openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=test -keyout /etc/frankenfox/tls.key -out /etc/frankenfox/tls.crt
+          sudo htpasswd -bcB /etc/frankenfox/admin.htpasswd admin ci-test
+          sudo cp native-rc8/web/{admin,dashboard}.html /opt/frankenfox-native/web/
+          sudo cp native-config/config.{html,js,css} /opt/frankenfox-native/web/
+          sudo cp native-rc8/nginx.conf /etc/nginx/sites-available/frankenfox-native
+          sudo python3 native-config/patch_web.py /etc/nginx/sites-available/frankenfox-native /opt/frankenfox-native/web
+          sudo python3 native-config/patch_web.py /etc/nginx/sites-available/frankenfox-native /opt/frankenfox-native/web
+          sudo rm -f /etc/nginx/sites-enabled/default
+          sudo ln -s /etc/nginx/sites-available/frankenfox-native /etc/nginx/sites-enabled/frankenfox-native
+          sudo nginx -t
+          sudo python3 native-config/config_api.py &
+          for i in {1..15}; do test -S /run/frankenfox-config/config.sock && break; sleep 1; done
+          sudo chgrp www-data /run/frankenfox-config/config.sock
+          sudo systemctl restart nginx
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1/api/config)" = 403
+          test "$(curl -ks -o /dev/null -w '%{http_code}' https://127.0.0.1/api/config)" = 401
+          test "$(curl -ks -o /dev/null -w '%{http_code}' https://127.0.0.1/admin/config/)" = 401
+          curl -kfsS -u admin:ci-test https://127.0.0.1/admin/config/ | grep -q 'Save configuration'
+          curl -kfsS -u admin:ci-test https://127.0.0.1/api/config | grep -q '"fields"'
+          test "$(curl -ks -u admin:ci-test -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -H 'Origin: https://evil.example' -H 'X-FrankenFox-Config: 1' -d '{"action":"start","confirm":true}' https://127.0.0.1/api/config)" = 403
+          test "$(curl -ks -u admin:ci-test -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -H 'Origin: https://127.0.0.1' -H 'X-FrankenFox-Config: 1' -d '{"action":"start","confirm":false}' https://127.0.0.1/api/config)" = 400
+      - name: Release add-on
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist
+          tar --exclude=__pycache__ -czf dist/FrankenFox-Pi-v1.0-test2-config.tar.gz native-config
+          (cd dist && sha256sum *.tar.gz > SHA256SUMS.txt)
+          gh release create v1.0.0-test2-config dist/* --target "$GITHUB_SHA" --prerelease --title "FrankenFox-Pi V1.0 Test 2 configuration add-on" --notes-file native-config/README.md
