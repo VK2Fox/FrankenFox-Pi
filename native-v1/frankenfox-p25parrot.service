@@ -1,0 +1,12 @@
+[Unit]
+Description=FrankenFox P25 local echo test
+ConditionPathExists=/etc/frankenfox/radio-enabled
+[Service]
+Type=simple
+User=mmdvm
+Group=mmdvm
+ExecStart=/usr/local/lib/frankenfox/P25Parrot 42011
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
