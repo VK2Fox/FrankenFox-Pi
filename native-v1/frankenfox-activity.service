@@ -1,0 +1,9 @@
+[Unit]
+Description=Export FrankenFox radio activity
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/frankenfox-native/activity.py
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/frankenfox-radio
