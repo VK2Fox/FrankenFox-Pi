@@ -18,7 +18,7 @@ jobs:
       - name: Install native build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential libmosquitto-dev git file nginx apache2-utils openssl curl
+          sudo apt-get install -y build-essential libmosquitto-dev nlohmann-json3-dev git file nginx apache2-utils openssl curl
       - name: Test native dashboard
         run: |
           bash -n native-rc8/install.sh native-rc8/build-radio.sh
