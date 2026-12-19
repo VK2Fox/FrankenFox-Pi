@@ -1,0 +1,18 @@
+[Unit]
+Description=FrankenFox native %i (manual RF session)
+After=network-online.target mosquitto.service
+Wants=network-online.target
+ConditionPathExists=/etc/frankenfox/radio-enabled
+[Service]
+Type=simple
+User=mmdvm
+Group=mmdvm
+ExecStart=/usr/local/lib/frankenfox/%i /etc/frankenfox/%i.ini
+WorkingDirectory=/var/lib/frankenfox-radio/%i
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+[Install]
+WantedBy=multi-user.target
