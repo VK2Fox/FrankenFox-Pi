@@ -1,0 +1,61 @@
+name: RC8.0 Native ARM64 release
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['native-rc8/**', '.github/workflows/native-rc8.yml']
+permissions:
+  contents: write
+concurrency:
+  group: native-rc8-release
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libmosquitto-dev git file nginx apache2-utils openssl curl
+      - name: Test native dashboard
+        run: |
+          bash -n native-rc8/install.sh native-rc8/build-radio.sh
+          node --check native-rc8/web/app.js
+          (cd native-rc8 && python3 -m unittest -v test_app)
+      - name: Build actual ARM64 MMDVM engine
+        run: |
+          bash native-rc8/build-radio.sh
+          file native-rc8/radio/MMDVM-Host | grep -E 'ARM aarch64|ARM64'
+          ldd native-rc8/radio/MMDVM-Host
+          tar -tzf native-rc8/radio/MMDVM-Host-source.tar.gz | grep -iE 'copying|license'
+      - name: Check Nginx authentication configuration
+        run: |
+          sudo mkdir -p /etc/frankenfox
+          sudo openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=test -keyout /etc/frankenfox/tls.key -out /etc/frankenfox/tls.crt
+          sudo htpasswd -bcB /etc/frankenfox/admin.htpasswd admin ci-test-only
+          sudo rm -f /etc/nginx/sites-enabled/default
+          sudo cp native-rc8/nginx.conf /etc/nginx/sites-enabled/frankenfox-native
+          sudo nginx -t
+          sudo mkdir -p /run/frankenfox
+          sudo env FRANKENFOX_SOCKET=/run/frankenfox/web.sock python3 native-rc8/app.py &
+          for i in {1..15}; do test -S /run/frankenfox/web.sock && break; sleep 1; done
+          sudo chgrp www-data /run/frankenfox/web.sock
+          sudo systemctl restart nginx
+          curl -fsS http://127.0.0.1/api/status
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1/api/admin)" = 403
+          test "$(curl -ks -o /dev/null -w '%{http_code}' https://127.0.0.1/admin/)" = 401
+          test "$(curl -ks -o /dev/null -w '%{http_code}' https://127.0.0.1/api/admin)" = 401
+          curl -kfsS -u admin:ci-test-only https://127.0.0.1/api/admin
+      - name: Package release
+        run: |
+          mkdir -p dist
+          find native-rc8 -type d -name __pycache__ -prune -exec rm -rf {} +
+          tar -czf dist/FrankenFox-Pi-v1.0-rc8.0-native-arm64.tar.gz native-rc8
+          (cd dist && sha256sum *.tar.gz > SHA256SUMS.txt)
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0-rc8.0-native dist/* --target "$GITHUB_SHA" --prerelease --title "FrankenFox-Pi RC8.0 Native ARM64" --notes-file native-rc8/README.md
