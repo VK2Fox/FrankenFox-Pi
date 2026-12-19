@@ -29,7 +29,7 @@ jobs:
           bash native-rc8/build-radio.sh
           file native-rc8/radio/MMDVM-Host | grep -E 'ARM aarch64|ARM64'
           ldd native-rc8/radio/MMDVM-Host
-          tar -tzf native-rc8/radio/MMDVM-Host-source.tar.gz | grep -iE 'copying|license'
+          tar -tzf native-rc8/radio/MMDVM-Host-source.tar.gz | grep -iE 'copying|licen[cs]e'
       - name: Check Nginx authentication configuration
         run: |
           sudo mkdir -p /etc/frankenfox
