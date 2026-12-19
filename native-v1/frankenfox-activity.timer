@@ -1,0 +1,8 @@
+[Unit]
+Description=Refresh FrankenFox radio activity
+[Timer]
+OnBootSec=20s
+OnUnitActiveSec=20s
+Unit=frankenfox-activity.service
+[Install]
+WantedBy=timers.target
