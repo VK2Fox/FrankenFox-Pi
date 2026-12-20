@@ -1,0 +1,39 @@
+name: V1.0 Test 5.1 native setup and migration
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/native-setup.yml']
+permissions:
+  contents: write
+jobs:
+  validate-publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate both upgrade paths
+        run: |
+          mkdir -p stage/web
+          cp native-rc8/app.py native-rc8/nginx.conf native-v1/radioctl.py stage/
+          cp native-rc8/web/* stage/web/
+          python3 native-v1/extend-dashboard.py stage
+          bash native-image/compose.sh stage
+          cp native-setup/setup_tools.py stage/
+          python3 native-setup/patch.py stage
+          python3 native-setup/patch.py stage
+          PYTHONPATH=stage python3 native-setup/test_setup.py
+          python3 -m py_compile stage/*.py
+          node --check stage/web/config.js
+          grep -q 'FF_AUTO_BOOT' stage/web/config.html
+          grep -q 'OLED.ShowIP' stage/web/config.html
+          grep -q 'FF_WIFI_BOOT' stage/web/config.html
+          grep -q 'RX frequency (MHz)' stage/web/config.html
+          bash -n native-setup/install.sh
+      - name: Publish setup upgrade
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist
+          tar --exclude=__pycache__ -czf dist/FrankenFox-Pi-v1.0-test5.1-setup.tar.gz native-setup
+          (cd dist && sha256sum *.tar.gz > SHA256SUMS.txt)
+          gh release create v1.0.0-test5.1-setup dist/* --target "$GITHUB_SHA" --prerelease --title "FrankenFox-Pi V1.0 Test 5.1 Simple and Advanced Setup" --notes-file native-setup/README.md
