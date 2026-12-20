@@ -1,0 +1,6 @@
+# V1.0 Test 4.2 — OLED and Nextion
+Native ARM64 Test 4 or 4.1 add-on. Install over the existing system after stopping RF. Settings are stored separately in /etc/frankenfox/MMDVM-Display.ini; no changes to existing modem, RF, Last Heard, or gateway settings. Use Configuration > Display and save. Starts with the next manually armed RF session, stops with radio. Select None to disable. No screen firmware is flashed.
+
+OLED: four-wire kernel I2C bus 1, address 0x3C, type 3 (SSD1306 128×64) or 6 (SH1106 128×64), contrast, invert, rotate, scroll, logo screensaver. Enable I2C using raspi-config before testing. No separate GPIO reset, SPI, other resolutions or addresses yet.
+Nextion: modem display header or separate Pi serial device, speed, layouts G4KLX / ON7LDS / ON7LDS DIY L3, active and idle brightness, clock/UTC, DIY sleep timer. Screen must already have compatible HMI firmware. Direct serial is checked for the modem's port alias and Linux console. Display driver failure does not stop RF.
+The separate G4KLX MMDVM-Display driver receives native MQTT activity; the minimal info publisher sends only callsign, radio ID, frequencies, mode flags and local addresses, never credentials. Builds pinned upstream source with a four-wire kernel-I2C compatibility patch for Raspberry Pi 5. Actual screen, wiring and firmware compatibility require on-device testing.
