@@ -1,0 +1,19 @@
+[Unit]
+Description=FrankenFox OLED and Nextion display
+After=frankenfox-mmdvm.service mosquitto.service
+Wants=frankenfox-display-info.service
+PartOf=frankenfox-mmdvm.service
+ConditionPathExists=/etc/frankenfox/radio-enabled
+[Service]
+User=mmdvm
+Group=mmdvm
+SupplementaryGroups=dialout i2c
+ExecCondition=/usr/bin/python3 /opt/frankenfox-native/display_settings.py
+ExecStart=/usr/local/lib/frankenfox/MMDVM-Display /etc/frankenfox/MMDVM-Display.ini
+WorkingDirectory=/var/lib/frankenfox-radio
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
