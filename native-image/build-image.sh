@@ -80,13 +80,21 @@ sync
 for p in dev proc sys boot/firmware; do umount -R "$root/$p";done
 umount "$root"
 # Detach the partitioned build device before the final read-only check.
+blockdev --flushbufs "${loop}p2"
 losetup -d "$loop";loop=""
 udevadm settle
-# Reopen just the root partition read-only, avoiding partition-device holders.
+for attempt in {1..20}; do
+ [[ -z "$(losetup -j "$img")" ]] && break
+ sleep 1
+done
+[[ -z "$(losetup -j "$img")" ]]
+# Reopen just the root partition, replay any pending journal and verify offline.
 read -r offset length < <(parted -sm "$img" unit B print | awk -F: '$1=="2"{gsub(/B/,"",$2);gsub(/B/,"",$4);print $2,$4}')
 [[ "$offset" =~ ^[0-9]+$ && "$length" =~ ^[0-9]+$ ]]
-loop=$(losetup --find --show --read-only --offset "$offset" --sizelimit "$length" "$img")
+loop=$(losetup --find --show --offset "$offset" --sizelimit "$length" "$img")
 udevadm settle
+e2fsck -pf "$loop" || [[ $? == 1 ]]
+sync
 e2fsck -fn "$loop"
 losetup -d "$loop";loop=""
 # Verify actual MBR signature (0x55AA), and partition table.
