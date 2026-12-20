@@ -1,0 +1,11 @@
+<section class="panel" id="location_panel" hidden>
+<h3>Node location</h3><p class="muted">Use the location of the hotspot, not a remote operator. Coordinates are only saved when you select Save location. Location-bearing gateways may share this information with their network.</p>
+<div class="actions"><button type="button" id="auto_location">Auto location</button><button type="button" id="auto_url">Use callsign QRZ URL</button></div>
+<div class="fields"><label>Latitude<input id="site_lat" inputmode="decimal"></label><label>Longitude<input id="site_lon" inputmode="decimal"></label><label>Town, country or grid (DMR)<input id="site_town" maxlength="80"></label><label>Node URL (DMR)<input id="site_url" maxlength="250" type="url"></label></div><p id="location_grid" class="muted"></p>
+<button type="button" id="save_location">Save location</button><p id="location_result" role="status"></p>
+</section>
+<section class="panel" id="migration_panel" hidden>
+<h3>Restore settings from Pi-Star</h3><p class="muted">Choose a Pi-Star backup ZIP or tar.gz (up to 2 MiB). Preview is read-only. Select the settings to migrate; passwords and operating-system settings are excluded.</p>
+<label>Backup file<input type="file" id="backup_file" accept=".zip,.gz,.tgz"></label><button type="button" id="preview_backup">Review backup</button>
+<p id="import_result" role="status"></p><div id="import_review" hidden><div id="import_fields"></div><div class="actions"><button type="button" id="apply_basic">Load selected radio settings</button><button type="button" id="apply_expert">Save selected advanced settings</button></div><p class="muted">Radio fields are loaded into Simple Setup, not saved. Identify the modem before importing, or identify it first and then load radio fields again. Advanced changes are saved separately while RF is stopped.</p></div>
+</section>
