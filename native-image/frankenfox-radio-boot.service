@@ -1,0 +1,10 @@
+[Unit]
+Description=FrankenFox approved automatic radio startup
+Wants=network-online.target mosquitto.service
+After=network-online.target mosquitto.service
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/frankenfoxctl boot
+TimeoutStartSec=90
+[Install]
+WantedBy=multi-user.target
