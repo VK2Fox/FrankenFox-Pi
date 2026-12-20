@@ -1,0 +1,45 @@
+name: V1.0 Test 4.5 MHz configuration
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['native-frequency/**','.github/workflows/native-frequency.yml']
+permissions:
+  contents: write
+jobs:
+  validate-publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate native config upgrade
+        run: |
+          node native-frequency/test.js
+          mkdir -p stage/web
+          cp native-rc8/app.py stage/
+          cp native-rc8/web/* stage/web/
+          python3 native-v1/extend-dashboard.py stage
+          cp native-config/config_api.py stage/
+          cp native-config/config.{html,js,css} stage/web/
+          python3 native-activity/patch.py stage
+          python3 native-settings/patch.py stage
+          python3 native-lastheard/patch.py stage
+          python3 native-display/patch.py stage
+          python3 native-oled-idle/patch-web.py stage/web/config.html
+          python3 native-oled-layout/patch-layout-web.py stage/web/config.html
+          python3 native-frequency/patch.py stage/web
+          python3 native-frequency/patch.py stage/web
+          node --check stage/web/config.js
+          grep -q 'RX frequency (MHz)' stage/web/config.html
+          grep -q 'TX frequency (MHz)' stage/web/config.html
+          grep -q 'RX offset (Hz)' stage/web/config.html
+          grep -q 'OLED.ShowIP' stage/web/config.html
+          grep -q 'data\[k\]=mhzToHz' stage/web/config.js
+          bash -n native-frequency/install.sh
+      - name: Publish MHz configuration upgrade
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist
+          tar -czf dist/FrankenFox-Pi-v1.0-test4.5-mhz.tar.gz native-frequency
+          (cd dist && sha256sum *.tar.gz > SHA256SUMS.txt)
+          gh release create v1.0.0-test4.5-mhz dist/* --target "$GITHUB_SHA" --prerelease --title "FrankenFox-Pi V1.0 Test 4.5 MHz configuration" --notes-file native-frequency/README.md
