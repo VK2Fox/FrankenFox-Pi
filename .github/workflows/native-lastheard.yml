@@ -1,0 +1,43 @@
+name: V1.0 Test 4.1 last heard
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['native-lastheard/**','.github/workflows/native-lastheard.yml']
+permissions:
+  contents: write
+jobs:
+  validate-publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate upgrade
+        run: |
+          mkdir -p stage/web
+          cp native-rc8/app.py stage/
+          cp native-rc8/web/* stage/web/
+          python3 native-v1/extend-dashboard.py stage
+          cp native-config/config_api.py stage/
+          cp native-config/config.{html,js,css} stage/web/
+          python3 native-activity/patch.py stage
+          python3 native-settings/patch.py stage
+          python3 native-lastheard/patch.py stage
+          python3 native-lastheard/patch.py stage
+          node --check stage/web/app.js
+          bash -n native-lastheard/install.sh
+          test "$(grep -o 'id="lastheard_scroll"' stage/web/dashboard.html | wc -l)" = 1
+          ! grep -q 'Raw RF and gateway events' stage/web/dashboard.html
+          python3 native-lastheard/test_browser.py stage
+      - name: Test scrolling in Chromium
+        run: |
+          google-chrome --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --window-size=1100,900 --virtual-time-budget=2000 --dump-dom "file://$PWD/stage/browser-test.html" > /tmp/lastheard-test.html
+          grep -o 'data-test-result="[^"]*"' /tmp/lastheard-test.html
+          grep -q 'data-test-result="PASS"' /tmp/lastheard-test.html
+      - name: Publish dashboard update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist
+          tar --exclude=__pycache__ -czf dist/FrankenFox-Pi-v1.0-test4.1-lastheard.tar.gz native-lastheard
+          (cd dist && sha256sum *.tar.gz > SHA256SUMS.txt)
+          gh release create v1.0.0-test4.1-lastheard dist/* --target "$GITHUB_SHA" --prerelease --title "FrankenFox-Pi V1.0 Test 4.1 Last Heard" --notes-file native-lastheard/README.md
