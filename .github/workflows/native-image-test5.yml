@@ -1,0 +1,51 @@
+name: V1.0 Test 5 full Raspberry Pi OS image
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/native-image-test5.yml']
+permissions:
+  contents: write
+concurrency:
+  group: native-image-test5
+  cancel-in-progress: false
+jobs:
+  image:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install image build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y parted e2fsprogs xz-utils util-linux curl
+      - name: Fetch known native ARM64 release assets and check checksums
+        run: |
+          mkdir -p downloads/base downloads/oled stage dist
+          gh release download v1.0.0-test1 --dir downloads/base --pattern 'FrankenFox-Pi-v1.0-test1-native-arm64.tar.gz' --pattern SHA256SUMS.txt
+          # Use Test 4.4 driver, including its GPL corresponding source and patches.
+          gh release download v1.0.0-test4.4-oled-layout --dir downloads/oled --pattern 'FrankenFox-Pi-v1.0-test4.4-oled-layout.tar.gz' --pattern SHA256SUMS.txt
+          (cd downloads/base && sha256sum -c SHA256SUMS.txt)
+          (cd downloads/oled && sha256sum -c SHA256SUMS.txt)
+          tar -xzf downloads/base/*.tar.gz -C stage
+          tar -xzf downloads/oled/*.tar.gz -C stage
+          mv stage/native-oled-layout stage/native-v1/oled
+      - name: Compose and validate current FrankenFox configuration
+        run: |
+          bash native-image/compose.sh stage/native-v1
+          python3 native-image/test_boot.py stage/native-v1/radioctl.py
+          node native-frequency/test.js
+          PYTHONPATH=stage/native-v1 python3 native-wifi-boot/test_wifi.py
+          grep -q 'OLED.ShowIP' stage/native-v1/web/config.html
+          grep -q 'FF_AUTO_BOOT' stage/native-v1/web/config.html
+          grep -q 'FF_WIFI_BOOT' stage/native-v1/web/config.html
+          grep -q 'RX frequency (MHz)' stage/native-v1/web/config.html
+          bash -n native-image/build-image.sh
+      - name: Build and verify bootable SD image
+        run: sudo bash native-image/build-image.sh stage/native-v1 dist
+      - name: Publish complete image
+        run: |
+          (cd dist && sha256sum *.img.xz BASE-IMAGE.txt PARTITIONS.txt > SHA256SUMS.txt)
+          gh release create v1.0.0-test5-image dist/* --target "$GITHUB_SHA" --prerelease --title "FrankenFox-Pi V1.0 Test 5 complete ARM64 SD image" --notes-file native-image/README.md
