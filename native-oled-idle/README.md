@@ -1,0 +1,4 @@
+# FrankenFox-Pi V1.0 Test 4.3 — Static OLED idle
+Requires native ARM64 Test 4.2. Stop radio, install, refresh Configuration with Ctrl+F5, then start radio. Does not change RF, modem, gateway, Nextion or Last Heard settings.
+The OLED legacy hardware scrolling and logo screensaver are replaced by a static FrankenFox-Pi / callsign / idle / IP display. One-time upgrade resets Scroll and LogoScreensaver to off. Optional scroll is now a tiny software pixel shift every 30 seconds, not a hardware scroll command. Both SSD1306 type 3 and SH1106 type 6 keep their working contrast, orientation and inversion.
+Optional dimming (seconds, default 0 disabled; contrast default 24) and sleep (seconds, default 0 disabled). RF/network calls wake immediately and restore configured contrast. Idle config messages do not reset the timer. No RF starts on install. Physical screen testing required; original Nextion logic remains unchanged.
