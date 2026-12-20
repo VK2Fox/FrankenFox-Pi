@@ -1,0 +1,52 @@
+name: V1.0 Test 4.3 OLED idle
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['native-oled-idle/**','.github/workflows/native-oled-idle.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate idle behavior and upgrade
+        run: |
+          g++ -std=c++11 native-oled-idle/test_idle.cpp -o /tmp/idle-test
+          /tmp/idle-test
+          PYTHONPATH=native-oled-idle:native-activity python3 native-oled-idle/test_settings.py -v
+          mkdir -p stage/web
+          cp native-rc8/app.py stage/
+          cp native-rc8/web/* stage/web/
+          python3 native-v1/extend-dashboard.py stage
+          cp native-config/config_api.py stage/
+          cp native-config/config.{html,js,css} stage/web/
+          python3 native-activity/patch.py stage
+          python3 native-settings/patch.py stage
+          python3 native-lastheard/patch.py stage
+          python3 native-display/patch.py stage
+          python3 native-oled-idle/patch-web.py stage/web/config.html
+          python3 native-oled-idle/patch-web.py stage/web/config.html
+          grep -q 'OLED.SleepAfter' stage/web/config.html
+          ! grep -q 'data-display="OLED.LogoScreensaver"' stage/web/config.html
+          grep -q 'lastheard_scroll' stage/web/dashboard.html
+          node --check stage/web/config.js
+          bash -n native-oled-idle/install.sh
+      - name: Build native OLED driver
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential git file libmosquitto-dev nlohmann-json3-dev libi2c-dev
+          bash native-oled-idle/build.sh
+          file native-oled-idle/driver/MMDVM-Display | grep -E 'ARM aarch64|ARM64'
+          ldd native-oled-idle/driver/MMDVM-Display | tee /tmp/display-ldd
+          ! grep -q 'not found' /tmp/display-ldd
+      - name: Publish OLED upgrade
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist
+          tar --exclude=__pycache__ -czf dist/FrankenFox-Pi-v1.0-test4.3-oled-idle.tar.gz native-oled-idle
+          (cd dist && sha256sum *.tar.gz > SHA256SUMS.txt)
+          gh release create v1.0.0-test4.3-oled-idle dist/* --target "$GITHUB_SHA" --prerelease --title "FrankenFox-Pi V1.0 Test 4.3 OLED idle" --notes-file native-oled-idle/README.md
