@@ -1,0 +1,17 @@
+[Unit]
+Description=FrankenFox restricted display information publisher
+After=mosquitto.service frankenfox-mmdvm.service
+PartOf=frankenfox-display.service frankenfox-mmdvm.service
+ConditionPathExists=/etc/frankenfox/radio-enabled
+[Service]
+User=mmdvm
+Group=mmdvm
+SupplementaryGroups=dialout i2c
+ExecCondition=/usr/bin/python3 /opt/frankenfox-native/display_settings.py
+ExecStart=/usr/bin/python3 /opt/frankenfox-native/display-info.py
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
