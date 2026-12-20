@@ -1,0 +1,2 @@
+# FrankenFox-Pi Test 4.1 — Last Heard
+Install over native Test 4 using sudo bash install.sh. The public dashboard displays its newest 15 Last Heard event rows, with a fixed table header and older rows scrollable. Existing history limit (up to 50 decoded rows from the current boot's recent journal) stays unchanged. On automatic refresh the scroll position is preserved where possible. Short lists do not fill unnecessary space. No radio services or settings are touched; no reboot is required. Browser refresh Ctrl+F5.
