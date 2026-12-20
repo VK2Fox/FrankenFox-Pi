@@ -79,24 +79,22 @@ grep -q 'FF_WIFI_BOOT' "$root/opt/frankenfox-native/web/config.html"
 sync
 for p in dev proc sys boot/firmware; do umount -R "$root/$p";done
 umount "$root"
-# Detach the partitioned build device before the final read-only check.
+# Verify a detached regular-file copy rather than depending on runner loop
+# teardown timing. No mounted filesystem is ever repaired.
 blockdev --flushbufs "${loop}p2"
 losetup -d "$loop";loop=""
 udevadm settle
-for attempt in {1..20}; do
- [[ -z "$(losetup -j "$img")" ]] && break
- sleep 1
-done
-[[ -z "$(losetup -j "$img")" ]]
-# Reopen just the root partition, replay any pending journal and verify offline.
 read -r offset length < <(parted -sm "$img" unit B print | awk -F: '$1=="2"{gsub(/B/,"",$2);gsub(/B/,"",$4);print $2,$4}')
 [[ "$offset" =~ ^[0-9]+$ && "$length" =~ ^[0-9]+$ ]]
-loop=$(losetup --find --show --offset "$offset" --sizelimit "$length" "$img")
-udevadm settle
-e2fsck -pf "$loop" || [[ $? == 1 ]]
-sync
-e2fsck -fn "$loop"
-losetup -d "$loop";loop=""
+verified="$tmp/verified.img"
+cp --reflink=auto --sparse=always "$img" "$verified"
+# Extract only the root partition to a sparse regular file; replay journal offline.
+dd if="$verified" of="$tmp/rootfs.ext4" bs=4M iflag=skip_bytes,count_bytes skip="$offset" count="$length" conv=sparse status=none
+e2fsck -pf "$tmp/rootfs.ext4" || [[ $? == 1 ]]
+e2fsck -fn "$tmp/rootfs.ext4"
+dd if="$tmp/rootfs.ext4" of="$verified" bs=4M oflag=seek_bytes seek="$offset" conv=notrunc status=none
+rm "$tmp/rootfs.ext4"
+img="$verified"
 # Verify actual MBR signature (0x55AA), and partition table.
 [[ $(od -An -tx1 -j510 -N2 "$img" | tr -d ' \n') == 55aa ]]
 parted -sm "$img" unit s print | tee "$dist/PARTITIONS.txt"
