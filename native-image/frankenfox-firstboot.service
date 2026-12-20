@@ -1,0 +1,11 @@
+[Unit]
+Description=FrankenFox per-device certificate and optional Wi-Fi setup
+Wants=NetworkManager.service
+After=local-fs.target NetworkManager.service
+Before=nginx.service frankenfox-radio-boot.service
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/frankenfox-native/firstboot.py
+TimeoutStartSec=120
+[Install]
+WantedBy=multi-user.target
