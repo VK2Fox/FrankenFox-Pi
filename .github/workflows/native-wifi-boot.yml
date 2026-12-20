@@ -1,0 +1,45 @@
+name: V1.0 Test 4.6 Wi-Fi boot
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['native-wifi-boot/**','.github/workflows/native-wifi-boot.yml']
+permissions:
+  contents: write
+jobs:
+  validate-publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate upgrade
+        run: |
+          mkdir -p stage/web
+          cp native-rc8/app.py stage/
+          cp native-rc8/web/* stage/web/
+          python3 native-v1/extend-dashboard.py stage
+          cp native-config/config_api.py stage/
+          cp native-config/config.{html,js,css} stage/web/
+          python3 native-activity/patch.py stage
+          python3 native-settings/patch.py stage
+          cp native-settings/settings_tools.py stage/
+          python3 native-lastheard/patch.py stage
+          python3 native-display/patch.py stage
+          python3 native-oled-idle/patch-web.py stage/web/config.html
+          python3 native-oled-layout/patch-layout-web.py stage/web/config.html
+          python3 native-frequency/patch.py stage/web
+          python3 native-wifi-boot/patch.py stage
+          python3 native-wifi-boot/patch.py stage
+          PYTHONPATH=stage:native-activity python3 native-wifi-boot/test_wifi.py
+          node --check stage/web/config.js
+          grep -q 'id="wifi_autoconnect"' stage/web/config.html
+          grep -q 'RX frequency (MHz)' stage/web/config.html
+          grep -q 'OLED.ShowIP' stage/web/config.html
+          bash -n native-wifi-boot/install.sh
+      - name: Publish Wi-Fi upgrade
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist
+          tar --exclude=__pycache__ -czf dist/FrankenFox-Pi-v1.0-test4.6-wifi.tar.gz native-wifi-boot
+          (cd dist && sha256sum *.tar.gz > SHA256SUMS.txt)
+          gh release create v1.0.0-test4.6-wifi dist/* --target "$GITHUB_SHA" --prerelease --title "FrankenFox-Pi V1.0 Test 4.6 Wi-Fi boot" --notes-file native-wifi-boot/README.md
