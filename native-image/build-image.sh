@@ -79,7 +79,15 @@ grep -q 'FF_WIFI_BOOT' "$root/opt/frankenfox-native/web/config.html"
 sync
 for p in dev proc sys boot/firmware; do umount -R "$root/$p";done
 umount "$root"
-e2fsck -pf "${loop}p2" || [[ $? == 1 ]]
+# Detach the partitioned build device before the final read-only check.
+losetup -d "$loop";loop=""
+udevadm settle
+# Reopen just the root partition read-only, avoiding partition-device holders.
+read -r offset length < <(parted -sm "$img" unit B print | awk -F: '$1=="2"{gsub(/B/,"",$2);gsub(/B/,"",$4);print $2,$4}')
+[[ "$offset" =~ ^[0-9]+$ && "$length" =~ ^[0-9]+$ ]]
+loop=$(losetup --find --show --read-only --offset "$offset" --sizelimit "$length" "$img")
+udevadm settle
+e2fsck -fn "$loop"
 losetup -d "$loop";loop=""
 # Verify actual MBR signature (0x55AA), and partition table.
 [[ $(od -An -tx1 -j510 -N2 "$img" | tr -d ' \n') == 55aa ]]
