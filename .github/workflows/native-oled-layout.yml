@@ -1,0 +1,56 @@
+name: V1.0 Test 4.4 OLED layout
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['native-oled-layout/**','.github/workflows/native-oled-layout.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate idle layout and native settings
+        run: |
+          g++ -std=c++11 native-oled-layout/test_layout.cpp -o /tmp/idle-layout-test
+          /tmp/idle-layout-test
+          g++ -std=c++11 native-oled-idle/test_idle.cpp -o /tmp/idle-test
+          /tmp/idle-test
+          PYTHONPATH=native-oled-layout:native-activity python3 -c 'import display_settings as s; assert s.validate("OLED.ShowIP","1")=="1"; assert s.validate("OLED.PageSeconds","5")=="5"'
+          mkdir -p stage/web
+          cp native-rc8/app.py stage/
+          cp native-rc8/web/* stage/web/
+          python3 native-v1/extend-dashboard.py stage
+          cp native-config/config_api.py stage/
+          cp native-config/config.{html,js,css} stage/web/
+          python3 native-activity/patch.py stage
+          python3 native-settings/patch.py stage
+          python3 native-lastheard/patch.py stage
+          python3 native-display/patch.py stage
+          python3 native-oled-idle/patch-web.py stage/web/config.html
+          python3 native-oled-layout/patch-layout-web.py stage/web/config.html
+          python3 native-oled-layout/patch-layout-web.py stage/web/config.html
+          grep -q 'OLED.ShowTemperature' stage/web/config.html
+          grep -q 'OLED.PageSeconds' stage/web/config.html
+          node --check stage/web/config.js
+          bash -n native-oled-layout/install.sh
+      - name: Build native OLED driver
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential git file libmosquitto-dev nlohmann-json3-dev libi2c-dev
+          cp native-oled-idle/{build.sh,patch-idle.py,patch-oled.py,IdlePower.h} native-oled-layout/
+          sed -i '/python3 patch-idle.py/a python3 patch-layout.py "$tmp/display"' native-oled-layout/build.sh
+          bash native-oled-layout/build.sh
+          file native-oled-layout/driver/MMDVM-Display | grep -E 'ARM aarch64|ARM64'
+          ldd native-oled-layout/driver/MMDVM-Display | tee /tmp/display-ldd
+          ! grep -q 'not found' /tmp/display-ldd
+      - name: Publish OLED upgrade
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist
+          tar --exclude=__pycache__ -czf dist/FrankenFox-Pi-v1.0-test4.4-oled-layout.tar.gz native-oled-layout
+          (cd dist && sha256sum *.tar.gz > SHA256SUMS.txt)
+          gh release create v1.0.0-test4.4-oled-layout dist/* --target "$GITHUB_SHA" --prerelease --title "FrankenFox-Pi V1.0 Test 4.4 OLED layout" --notes-file native-oled-layout/README.md
