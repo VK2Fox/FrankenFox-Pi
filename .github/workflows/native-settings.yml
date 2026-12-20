@@ -1,0 +1,76 @@
+name: V1.0 Test 4 expanded settings
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['native-settings/**','.github/workflows/native-settings.yml']
+permissions:
+  contents: write
+jobs:
+  test-package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate settings and upgrade
+        run: |
+          mkdir -p stage/web
+          cp native-rc8/app.py stage/
+          cp native-rc8/web/* stage/web/
+          python3 native-v1/extend-dashboard.py stage
+          cp native-config/config_api.py native-activity/p25_tools.py native-settings/settings_tools.py stage/
+          cp native-config/config.{html,js,css} stage/web/
+          python3 native-activity/patch.py stage
+          python3 native-settings/patch.py stage
+          python3 native-settings/patch.py stage
+          PYTHONPATH=stage python3 native-settings/test_settings.py -v
+          node --check stage/web/config.js
+          python3 -m py_compile stage/config_api.py stage/app.py
+          bash -n native-settings/install.sh
+          grep -q 'Radio diagnostics' stage/web/admin.html
+          ! grep -q 'Raw RF and gateway events' stage/web/dashboard.html
+          PYTHONPATH=stage python3 - <<'PY'
+          import app,json,config_api
+          from unittest.mock import patch
+          original=app.read
+          def read(path,default=""):
+              if str(path).endswith("/activity.json"):return json.dumps({"rows":[{"message":"private test raw event"}],"calls":[{"source":"TEST"}]})
+              return original(path,default)
+          with patch.object(app,"read",read):
+              assert "rows" not in app.metrics(False)["activity"]
+              assert app.metrics(True)["activity"]["rows"]
+          assert len(config_api.settings()["expert"])>=80
+          PY
+      - name: Test web access and privacy
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nginx apache2-utils openssl
+          sudo mkdir -p /etc/frankenfox /opt/frankenfox-native/web /run/frankenfox-config /run/frankenfox
+          sudo openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=test -keyout /etc/frankenfox/tls.key -out /etc/frankenfox/tls.crt
+          sudo htpasswd -bcB /etc/frankenfox/admin.htpasswd admin ci-test
+          sudo chgrp www-data /etc/frankenfox/admin.htpasswd
+          sudo chmod 640 /etc/frankenfox/admin.htpasswd
+          sudo cp stage/web/* /opt/frankenfox-native/web/
+          sudo cp native-rc8/nginx.conf /etc/nginx/sites-available/frankenfox-native
+          sudo python3 native-config/patch_web.py /etc/nginx/sites-available/frankenfox-native /opt/frankenfox-native/web
+          sudo rm -f /etc/nginx/sites-enabled/default
+          sudo ln -s /etc/nginx/sites-available/frankenfox-native /etc/nginx/sites-enabled/frankenfox-native
+          sudo nginx -t
+          sudo python3 stage/config_api.py &
+          for i in {1..15}; do test -S /run/frankenfox-config/config.sock && break; sleep 1; done
+          sudo chgrp www-data /run/frankenfox-config/config.sock
+          sudo systemctl restart nginx
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1/api/config)" = 403
+          test "$(curl -ks -o /dev/null -w '%{http_code}' https://127.0.0.1/api/config)" = 401
+          curl -kfsS -u admin:ci-test https://127.0.0.1/admin/config/ -o /tmp/ff-config.html
+          grep -q 'Network &amp; system' /tmp/ff-config.html
+          curl -kfsS -u admin:ci-test https://127.0.0.1/api/config -o /tmp/ff-config.json
+          grep -q '"expert"' /tmp/ff-config.json
+          test "$(curl -ks -u admin:ci-test -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -H 'Origin: https://evil.example' -H 'X-FrankenFox-Config: 1' -d '{"action":"expert_save","values":{"General.Timeout":"180"}}' https://127.0.0.1/api/config)" = 403
+      - name: Publish test add-on
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist
+          tar --exclude=__pycache__ -czf dist/FrankenFox-Pi-v1.0-test4-settings.tar.gz native-settings
+          (cd dist && sha256sum *.tar.gz > SHA256SUMS.txt)
+          gh release create v1.0.0-test4-settings dist/* --target "$GITHUB_SHA" --prerelease --title "FrankenFox-Pi V1.0 Test 4 expanded settings" --notes-file native-settings/README.md
